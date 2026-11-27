@@ -1,0 +1,58 @@
+class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
+
+	function run(){
+		describe( "Bookshelf GraphQL API", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "adds a book from an input bean and reads it back with its author", () => {
+				var added = graphql(
+					"mutation( $book: BookInput! ) { addBook( input: $book ) { id name isbn status author { name } link } }",
+					{ "book" : { "name" : "The Dispossessed", "isbn" : "978-0-06-051275-5", "pages" : 387, "authorId" : 1 } }
+				);
+				expect( added ).notToHaveKey( "errors" );
+				expect( added.data.addBook.isbn ).toBe( "9780060512755" );
+				expect( added.data.addBook.status ).toBe( "WANT" );
+				expect( added.data.addBook.author.name ).toBe( "Ursula K. Le Guin" );
+				expect( added.data.addBook.link ).toBe( "https://openlibrary.org/isbn/9780060512755" );
+
+				var listed = graphql( "{ books { name hoursToRead } }" );
+				expect( listed.data.books.map( ( book ) => book.name ) ).toInclude( "The Dispossessed" );
+			} );
+
+			it( "resolves a union from mixed beans", () => {
+				var found = graphql( "{ search( text: ""herbert"" ) { __typename ... on Author { name } } }" );
+				expect( found.data.search[ 1 ].__typename ).toBe( "Author" );
+			} );
+
+			it( "reports a service exception as a structured error", () => {
+				var result = graphql( "{ book( id: 999 ) { name } }" );
+				expect( result.errors[ 1 ].extensions.type ).toBe( "Bookshelf.NotFound" );
+			} );
+
+			it( "guards admin fields by the X-Roles header", () => {
+				var refused = graphql( "{ stats { books } }" );
+				expect( refused.errors[ 1 ].extensions.type ).toBe( "BxGraphQL.NotAuthorized" );
+
+				var allowed = graphql( "{ stats { authors } }", {}, "admin" );
+				expect( allowed.data.stats.authors ).toBe( 2 );
+			} );
+
+			it( "serves the generated schema", () => {
+				var event = this.get( route = "/graphql/schema" );
+				expect( event.getRenderedContent() ).toInclude( "type Book implements Named" );
+			} );
+		} );
+	}
+
+	private struct function graphql( required string query, struct queryVariables = {}, string roles = "" ){
+		var event = this.post(
+			route   = "/graphql",
+			params  = { "query" : arguments.query, "variables" : arguments.queryVariables },
+			headers = { "X-Roles" : arguments.roles }
+		);
+		return jsonDeserialize( event.getRenderedContent() );
+	}
+
+}

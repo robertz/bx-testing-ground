@@ -1,0 +1,7 @@
+class singleton {
+
+	function link( required any source ){
+		return isNull( arguments.source.getIsbn() ) ? javaCast( "null", "" ) : "https://openlibrary.org/isbn/" & arguments.source.getIsbn();
+	}
+
+}

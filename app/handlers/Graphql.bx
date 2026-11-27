@@ -1,0 +1,37 @@
+class extends="coldbox.system.EventHandler" {
+
+	property name="engine" inject="GraphQLEngine";
+
+	this.allowedMethods = { "index" : "POST", "schema" : "GET" };
+
+	/**
+	 * POST /graphql
+	 */
+	function index( event, rc, prc ){
+		var result = variables.engine.execute(
+			query          = rc.query ?: "",
+			queryVariables = isStruct( rc.variables ?: "" ) ? rc.variables : {},
+			context        = { "roles" : listToArray( event.getHTTPHeader( "X-Roles", "" ) ) }
+		);
+		return result.errors.len() ? result : { "data" : result.data };
+	}
+
+	/**
+	 * GET /graphql/schema — the SDL generated from the annotated classes; ?full=true adds the hand-written parts
+	 */
+	function schema( event, rc, prc ){
+		event.renderData(
+			type = "text",
+			data = event.valueExists( "full" ) ? variables.engine.fullSchema() : variables.engine.generatedSDL()
+		);
+	}
+
+	function onInvalidHTTPMethod( event, rc, prc, faultAction, eventArguments ){
+		event.renderData(
+			type       = "json",
+			statusCode = 405,
+			data       = { "errors" : [ { "message" : "#event.getHTTPMethod()# is not allowed here" } ] }
+		);
+	}
+
+}

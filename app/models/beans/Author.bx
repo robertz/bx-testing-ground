@@ -1,0 +1,11 @@
+/** Someone who wrote a book on the shelf. */
+@graphqlType
+@graphqlImplements( "Named" )
+class accessors="true" {
+
+	@graphqlId
+	property name="id" type="numeric";
+
+	property name="name" type="string" required="true";
+
+}

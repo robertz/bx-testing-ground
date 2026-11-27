@@ -1,0 +1,11 @@
+/** What a reader thought. */
+@graphqlType
+@graphqlInput
+class accessors="true" {
+
+	/** One to five. */
+	property name="rating" type="integer" required="true";
+
+	property name="text" type="string";
+
+}

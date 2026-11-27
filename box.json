@@ -1,0 +1,43 @@
+{
+    "name":"bx-testing-ground",
+    "version":"1.0.0",
+    "author":"You",
+    "location":"forgeboxStorage",
+    "slug":"bx-testing-ground",
+    "createPackageDirectory":false,
+    "type":"mvc",
+    "language":"boxlang",
+    "keywords":"boxlang",
+    "shortDescription":"The default starter template for a ColdBox application using BoxLang",
+    "ignore":[],
+    "dependencies":{
+        "coldbox":"^8.2.0",
+        "bx-graphql":"^0.2.0"
+    },
+    "devDependencies":{
+        "testbox":"*",
+        "route-visualizer":"*",
+        "commandbox-boxlang":"*"
+    },
+    "installPathConventions":{
+        "modules":"lib/modules"
+    },
+    "installPaths":{
+        "coldbox":"lib/coldbox/",
+        "testbox":"lib/testbox/",
+        "route-visualizer":"lib/modules/route-visualizer/",
+        "bx-graphql":"boxlang_modules/bxgraphql/"
+    },
+    "scripts":{
+        "format":"!boxlang format --source app/,tests/specs/,*.bx",
+        "format:check":"!boxlang format --check --source app/,tests/specs/,*.bx",
+        "docker:build":"!docker build --no-cache -t my-coldbox-app -f ./docker/Dockerfile ./",
+        "docker:run":"!docker run -it -p 8080:8080 my-coldbox-app",
+        "docker:bash":"!docker run -it my-coldbox-app /bin/bash",
+        "docker:stack":"!docker compose -f docker/docker-compose.yaml ${1}"
+    },
+    "testbox":{
+        "runner":"/tests/runner.bxm"
+    },
+    "description":"A ColdBox Application created with the ColdBox CLI"
+}

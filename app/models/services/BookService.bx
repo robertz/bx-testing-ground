@@ -1,0 +1,88 @@
+class singleton accessors="true" {
+
+	property name="library" inject="Library";
+
+	/** One book by id. */
+	@graphqlQuery
+	Book function book( required numeric id graphqlType="ID!" ){
+		return variables.library.book( arguments.id );
+	}
+
+	/**
+	 * The shelf, newest first.
+	 *
+	 * @status Only books in this state.
+	 * @limit How many at most.
+	 */
+	@graphqlQuery
+	@graphqlReturns( "[Book!]!" )
+	array function books( string status graphqlType="Status", integer limit = 20 ){
+		var wanted = arguments.status ?: "";
+		var found  = variables.library.books().filter( ( book ) => !len( wanted ) || book.getStatus() == wanted );
+		found = found.reverse();
+		return arrayLen( found ) > arguments.limit ? found.slice( 1, arguments.limit ) : found;
+	}
+
+	/** Books and authors whose name contains the text. */
+	@graphqlQuery
+	@graphqlReturns( "[SearchResult!]!" )
+	array function search( required string text ){
+		var text  = arguments.text;
+		var found = variables.library.books().filter( ( book ) => findNoCase( text, book.getName() ) > 0 );
+		return found.append( variables.library.authors().filter( ( author ) => findNoCase( text, author.getName() ) > 0 ), true );
+	}
+
+	/** Everything with a name, in one list. */
+	@graphqlQuery
+	@graphqlReturns( "[Named!]!" )
+	array function everything(){
+		return [].append( variables.library.authors(), true ).append( variables.library.books(), true );
+	}
+
+	@graphqlMutation
+	Book function addBook( required Book input ){
+		if( !variables.library.hasAuthor( arguments.input.getAuthorId() ) ){
+			throw( type = "Bookshelf.Invalid", message = "Author #arguments.input.getAuthorId()# not found" );
+		}
+		return variables.library.addBook( arguments.input );
+	}
+
+	/** Changes only what `changes` holds. */
+	@graphqlMutation
+	Book function updateBook( required numeric id graphqlType="ID!", required BookChanges changes, struct args ){
+		var book  = variables.library.book( arguments.id );
+		var given = structKeyArray( arguments.args.changes );
+		if( arrayContainsNoCase( given, "name" ) ){
+			if( isNull( arguments.changes.getName() ) ){
+				throw( type = "Bookshelf.Invalid", message = "A book needs a name" );
+			}
+			book.setName( arguments.changes.getName() );
+		}
+		if( arrayContainsNoCase( given, "pages" ) ){
+			book.setPages( arguments.changes.getPages() ?: javaCast( "null", "" ) );
+		}
+		if( arrayContainsNoCase( given, "status" ) ){
+			book.setStatus( arguments.changes.getStatus() ?: "WANT" );
+		}
+		return book;
+	}
+
+	@graphqlMutation
+	Book function review( required numeric id graphqlType="ID!", required Review review ){
+		if( arguments.review.getRating() < 1 || arguments.review.getRating() > 5 ){
+			throw( type = "Bookshelf.Invalid", message = "A rating is 1 to 5" );
+		}
+		var book = variables.library.book( arguments.id );
+		book.getReviews().append( arguments.review );
+		return book;
+	}
+
+	@graphqlMutation
+	@graphqlRequires( "admin" )
+	@graphqlReturns( "Boolean!" )
+	boolean function removeBook( required numeric id graphqlType="ID!" ){
+		variables.library.removeBook( arguments.id );
+		return true;
+	}
+
+}

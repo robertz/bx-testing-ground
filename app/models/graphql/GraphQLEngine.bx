@@ -1,0 +1,62 @@
+/** The bx-graphql engine for the bookshelf, built once and handed its classes by WireBox. */
+class singleton {
+
+	property name="wirebox" inject="wirebox";
+	property name="library" inject="Library";
+	property name="log" inject="logbox:logger:{this}";
+
+	function onDIComplete(){
+		var injector = variables.wirebox;
+		var shelf    = variables.library;
+		var logger   = variables.log;
+
+		variables.graph = bxGraphQL( {
+			"modelPaths"          : [ expandPath( "/app/models/beans" ) ],
+			"servicePaths"        : [ expandPath( "/app/models/services" ) ],
+			"schemaPaths"         : [ expandPath( "/app/models/graphql/schema" ) ],
+			"resolverBasePackage" : expandPath( "/app/models/graphql/resolvers" ),
+
+			// autoMapModels maps every class under /app/models by its file name
+			"instanceFactory" : ( classPath, meta, kind ) => injector.getInstance( listLast( classPath, "/\" ) ),
+
+			"scalars" : {
+				"Isbn" : {
+					"serialize"  : ( value ) => value,
+					"parseValue" : ( value ) => {
+						var digits = reReplace( value, "[\s-]", "", "all" );
+						if( !reFind( "^(\d{9}[\dXx]|\d{13})$", digits ) ){
+							throw( message = "'#value#' isn't an ISBN-10 or ISBN-13" );
+						}
+						return ucase( digits );
+					}
+				}
+			},
+
+			"authorizer" : ( requirement, context, info ) => arrayContains( context.roles, requirement ),
+
+			"loaders" : {
+				"authors" : ( ids, context ) => shelf.authorsByIds( ids )
+			},
+
+			"structuredErrors" : true,
+			"onError"          : ( detail ) => logger.error( "#detail.path.toList( '.' )#: #detail.message# (#detail.type#)" )
+		} );
+	}
+
+	struct function execute( required string query, struct queryVariables = {}, any context = {} ){
+		return variables.graph.execute(
+			query          = arguments.query,
+			queryVariables = arguments.queryVariables,
+			context        = arguments.context
+		);
+	}
+
+	string function generatedSDL(){
+		return variables.graph.getGeneratedSDL();
+	}
+
+	string function fullSchema(){
+		return variables.graph.printSchema();
+	}
+
+}

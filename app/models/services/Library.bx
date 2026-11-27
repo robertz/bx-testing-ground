@@ -1,0 +1,81 @@
+/** The data, in memory. The only model here bx-graphql knows nothing about. */
+class singleton {
+
+	property name="wirebox" inject="wirebox";
+
+	variables.books         = [];
+	variables.authors       = [];
+	variables.nextBookId    = 1;
+	variables.authorLookups = 0;
+
+	function onDIComplete(){
+		addAuthor( "Ursula K. Le Guin" );
+		addAuthor( "Frank Herbert" );
+	}
+
+	any function addAuthor( required string name ){
+		var author = variables.wirebox.getInstance( "Author" );
+		author.setId( arrayLen( variables.authors ) + 1 );
+		author.setName( arguments.name );
+		arrayAppend( variables.authors, author );
+		return author;
+	}
+
+	any function addBook( required any book ){
+		arguments.book.setId( variables.nextBookId++ );
+		arguments.book.setAddedAt( now() );
+		arguments.book.setPrivateNote( "Added through the API" );
+		if( isNull( arguments.book.getStatus() ) ){
+			arguments.book.setStatus( "WANT" );
+		}
+		if( isNull( arguments.book.getReviews() ) ){
+			arguments.book.setReviews( [] );
+		}
+		arrayAppend( variables.books, arguments.book );
+		return arguments.book;
+	}
+
+	any function book( required numeric id ){
+		var id    = arguments.id;
+		var found = variables.books.filter( ( book ) => book.getId() == id );
+		if( !arrayLen( found ) ){
+			throw( type = "Bookshelf.NotFound", message = "Book #arguments.id# not found" );
+		}
+		return found[ 1 ];
+	}
+
+	array function books(){
+		return variables.books;
+	}
+
+	array function authors(){
+		return variables.authors;
+	}
+
+	boolean function hasAuthor( required numeric id ){
+		var id = arguments.id;
+		return variables.authors.some( ( author ) => author.getId() == id );
+	}
+
+	void function removeBook( required numeric id ){
+		var doomed = book( arguments.id );
+		variables.books = variables.books.filter( ( book ) => book.getId() != doomed.getId() );
+	}
+
+	/** One call for any number of authors. */
+	struct function authorsByIds( required array ids ){
+		variables.authorLookups++;
+		var byId = {};
+		for( var author in variables.authors ){
+			if( arrayContains( arguments.ids, author.getId() ) ){
+				byId[ author.getId() ] = author;
+			}
+		}
+		return byId;
+	}
+
+	numeric function authorLookups(){
+		return variables.authorLookups;
+	}
+
+}

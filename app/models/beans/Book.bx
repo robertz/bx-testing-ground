@@ -1,0 +1,68 @@
+/** A book on the shelf. */
+@graphqlType
+@graphqlInput
+@graphqlImplements( "Named" )
+class accessors="true" {
+
+	@graphqlId
+	@graphqlReadOnly
+	property name="id" type="numeric";
+
+	/** The title. */
+	property name="name" type="string" required="true";
+
+	@graphqlField( "Isbn" )
+	property name="isbn" type="string";
+
+	property name="pages" type="integer";
+
+	@graphqlField( "Status" )
+	property name="status" type="string";
+
+	@graphqlReadOnly
+	property name="addedAt" type="date";
+
+	/** Who wrote it. Given when adding a book; read back through `author`. */
+	@graphqlWriteOnly
+	@graphqlInputField( "ID!" )
+	property name="authorId" type="numeric";
+
+	@graphqlField( "[Review!]!" )
+	@graphqlInputField( "[ReviewInput!]" )
+	property name="reviews" type="array";
+
+	@graphqlIgnore
+	property name="privateNote" type="string";
+
+	/** Who wrote it. */
+	@graphqlField( "Author" )
+	function author( any env ){
+		return arguments.env.getDataLoader( "authors" ).load( variables.authorId );
+	}
+
+	/** The mean of its reviews' ratings; null with none. */
+	@graphqlField
+	numeric function averageRating(){
+		if( !arrayLen( variables.reviews ?: [] ) ){
+			return javaCast( "null", "" );
+		}
+		return variables.reviews.reduce( ( total, review ) => total + review.getRating(), 0 ) / arrayLen( variables.reviews );
+	}
+
+	/**
+	 * How long it takes to read.
+	 *
+	 * @pagesPerHour How fast you read.
+	 */
+	@graphqlField
+	numeric function hoursToRead( numeric pagesPerHour = 40 ){
+		return isNull( variables.pages ) ? javaCast( "null", "" ) : round( variables.pages / arguments.pagesPerHour * 10 ) / 10;
+	}
+
+	@graphqlField
+	@graphqlRequires( "admin" )
+	string function note(){
+		return variables.privateNote ?: "";
+	}
+
+}

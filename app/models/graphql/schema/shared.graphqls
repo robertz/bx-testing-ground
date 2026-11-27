@@ -1,0 +1,21 @@
+"Anything with a name."
+interface Named {
+	name: String!
+}
+
+union SearchResult = Book | Author
+
+"An ISBN-10 or ISBN-13, hyphens optional."
+scalar Isbn
+
+type Stats {
+	books: Int!
+	authors: Int!
+	authorLookups: Int!
+	asOf: DateTime!
+}
+
+extend type Book {
+	"Where to find it on Open Library."
+	link: String
+}

@@ -1,0 +1,11 @@
+/** The parts of a book to change. Leave one out to keep it; give null to clear it. */
+@graphqlInput
+class accessors="true" {
+
+	property name="name" type="string";
+	property name="pages" type="integer";
+
+	@graphqlField( "Status" )
+	property name="status" type="string";
+
+}

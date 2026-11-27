@@ -1,0 +1,4 @@
+/** Where a book is in your reading. */
+@graphqlEnum( "WANT, READING, FINISHED" )
+class {
+}

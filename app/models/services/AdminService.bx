@@ -1,0 +1,18 @@
+@graphqlRequires( "admin" )
+class singleton accessors="true" {
+
+	property name="library" inject="Library";
+
+	/** Counts, for whoever runs the shelf. */
+	@graphqlQuery
+	@graphqlReturns( "Stats" )
+	struct function stats(){
+		return {
+			"books"         : arrayLen( variables.library.books() ),
+			"authors"       : arrayLen( variables.library.authors() ),
+			"authorLookups" : variables.library.authorLookups(),
+			"asOf"          : now()
+		};
+	}
+
+}
