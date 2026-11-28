@@ -278,13 +278,32 @@
 
 	async function copy( text, button ){
 		const label = button.textContent;
+		let copied = false;
 		try {
 			await navigator.clipboard.writeText( text );
-			button.textContent = "Copied";
+			copied = true;
 		} catch( error ){
-			button.textContent = "Couldn't copy";
+			copied = copyBySelection( text );
 		}
+		button.textContent = copied ? "Copied" : "Couldn't copy";
 		setTimeout( () => button.textContent = label, 1200 );
+	}
+
+	// for pages the Clipboard API refuses: an embedded view, or plain http on another host
+	function copyBySelection( text ){
+		const holder = document.createElement( "textarea" );
+		holder.value = text;
+		holder.setAttribute( "readonly", "" );
+		holder.style.position = "fixed";
+		holder.style.opacity  = "0";
+		document.body.appendChild( holder );
+		holder.select();
+		let copied = false;
+		try {
+			copied = document.execCommand( "copy" );
+		} catch( error ){}
+		holder.remove();
+		return copied;
 	}
 
 	function curl(){
