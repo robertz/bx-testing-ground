@@ -39,16 +39,22 @@ class singleton {
 			},
 
 			"structuredErrors" : true,
-			"onError"          : ( detail ) => logger.error( "#detail.path.toList( '.' )#: #detail.message# (#detail.type#)" )
+			"onError"          : ( detail ) => logger.error( "#detail.path.toList( '.' )#: #detail.message# (#detail.type#)" ),
+
+			// what the shelf throws on purpose is meant to be read; anything else is logged and hidden
+			"maskErrors" : ( detail ) => left( detail.type, 10 ) == "Bookshelf." ? detail.message : "Internal server error",
+
+			// Author.books and Book.author lead back to each other, so a query could nest forever
+			"maxQueryDepth"      : 6,
+			"maxQueryComplexity" : 100,
+			// the schema is served at GET /graphql/schema instead
+			"introspection"      : false
 		} );
 	}
 
-	struct function execute( required string query, struct queryVariables = {}, any context = {} ){
-		return variables.graph.execute(
-			query          = arguments.query,
-			queryVariables = arguments.queryVariables,
-			context        = arguments.context
-		);
+	/** Runs a GraphQL-over-HTTP request body: the JSON text, or the struct it holds. */
+	struct function handle( required any body, any context = {} ){
+		return variables.graph.handle( arguments.body, arguments.context );
 	}
 
 	string function generatedSDL(){

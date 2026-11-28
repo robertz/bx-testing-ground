@@ -1,8 +1,12 @@
 /** Someone who wrote a book on the shelf. */
 @graphqlType
+@graphqlInput
 @graphqlImplements( "Named" )
+@graphqlCrud( "AuthorService" )
+@graphqlCrudNames( "delete=removeAuthor" )
 class accessors="true" {
 
+	/** Leave it out to add an author; give it to rename one. */
 	@graphqlId
 	property name="id" type="numeric";
 

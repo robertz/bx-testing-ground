@@ -6,10 +6,6 @@
 			variables : { book : { name : "The Dispossessed", isbn : "978-0-06-051275-5", pages : 387, authorId : 1, reviews : [ { rating : 5, text : "Still thinking about it." } ] } }
 		},
 		{
-			name  : "Add Dune",
-			query : "mutation {\n\taddBook( input: { name: \"Dune\", pages: 612, authorId: 2, status: READING } ) {\n\t\tid name author { name }\n\t}\n}"
-		},
-		{
 			name  : "List the shelf",
 			query : "{\n\tbooks {\n\t\tid name status pages addedAt\n\t\taverageRating\n\t\thoursToRead\n\t\tauthor { name }\n\t\treviews { rating text }\n\t}\n}"
 		},
@@ -46,7 +42,31 @@
 		{
 			name  : "Remove a book (admin)",
 			admin : true,
-			query : "mutation {\n\tremoveBook( id: 1 )\n}"
+			query : "mutation {\n\tremoveBook( id: 25 )\n}"
+		},
+		{
+			name  : "Authors and their books",
+			query : "{\n\tauthors {\n\t\tid name\n\t\tbooks { name status }\n\t}\n}"
+		},
+		{
+			name      : "Save an author",
+			query     : "mutation( $author: AuthorInput! ) {\n\tsaveAuthor( input: $author ) { id name }\n}",
+			variables : { author : { name : "Ted Chiang" } }
+		},
+		{
+			name  : "Remove an author (admin)",
+			admin : true,
+			query : "mutation {\n\tremoveAuthor( id: 2 )\n}"
+		},
+		{
+			name  : "What it cost (admin)",
+			admin : true,
+			query : "{\n\tbook( id: 4 ) { name paid }\n\tauthor( id: 2 ) { name spent }\n}"
+		},
+		{
+			name          : "Pick an operation",
+			operationName : "Reading",
+			query         : "query Reading {\n\tbooks( status: READING ) { name }\n}\n\nquery Wanted {\n\tbooks( status: WANT ) { name }\n}"
 		},
 		{
 			name  : "Error: bad rating",
@@ -55,6 +75,18 @@
 		{
 			name  : "Error: bad ISBN",
 			query : "mutation {\n\taddBook( input: { name: \"X\", isbn: \"12345\", authorId: 1 } ) { id }\n}"
+		},
+		{
+			name  : "Error: masked",
+			query : "{\n\tbook( id: 1 ) {\n\t\tname\n\t\thoursToRead( pagesPerHour: 0 )\n\t}\n}"
+		},
+		{
+			name  : "Refused: too deep",
+			query : "{\n\tauthors { books { author { books { author { books { name } } } } } }\n}"
+		},
+		{
+			name  : "Refused: introspection",
+			query : "{\n\t__schema { types { name } }\n}"
 		}
 	];
 
@@ -62,6 +94,7 @@
 	const endpoint  = new URL( root.dataset.endpoint, document.baseURI ).href;
 	const query     = document.getElementById( "gql-query" );
 	const variables = document.getElementById( "gql-variables" );
+	const operation = document.getElementById( "gql-operation" );
 	const admin     = document.getElementById( "gql-admin" );
 	const response  = document.getElementById( "gql-response" );
 	const status    = document.getElementById( "gql-status" );
@@ -70,6 +103,7 @@
 	function load( example ){
 		query.value     = example.query;
 		variables.value = example.variables ? JSON.stringify( example.variables, null, 2 ) : "";
+		operation.value = example.operationName || "";
 		admin.checked   = !!example.admin;
 	}
 
@@ -88,10 +122,14 @@
 		if( admin.checked ){
 			headers[ "X-Roles" ] = "admin";
 		}
+		const body = { query : query.value, variables : parsed };
+		if( operation.value.trim() ){
+			body.operationName = operation.value.trim();
+		}
 		status.textContent = "Running…";
 		const started = performance.now();
 		try {
-			const reply = await fetch( endpoint, { method : "POST", headers : headers, body : JSON.stringify( { query : query.value, variables : parsed } ) } );
+			const reply = await fetch( endpoint, { method : "POST", headers : headers, body : JSON.stringify( body ) } );
 			const text  = await reply.text();
 			const took  = Math.round( performance.now() - started );
 			let shown   = text;
@@ -119,7 +157,7 @@
 	} );
 
 	document.getElementById( "gql-run" ).addEventListener( "click", run );
-	[ query, variables ].forEach( ( field ) => field.addEventListener( "keydown", ( event ) => {
+	[ query, variables, operation ].forEach( ( field ) => field.addEventListener( "keydown", ( event ) => {
 		if( ( event.metaKey || event.ctrlKey ) && event.key == "Enter" ){
 			event.preventDefault();
 			run();

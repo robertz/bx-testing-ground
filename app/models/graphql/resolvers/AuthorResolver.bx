@@ -1,0 +1,14 @@
+class singleton {
+
+	property name="library" inject="Library";
+
+	function books( required any source ){
+		return variables.library.booksBy( arguments.source.getId() );
+	}
+
+	@graphqlRequires( "admin" )
+	function spent( required any source ){
+		return variables.library.booksBy( arguments.source.getId() ).reduce( ( total, book ) => total + ( book.getPaid() ?: 0 ), 0 );
+	}
+
+}

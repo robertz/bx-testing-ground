@@ -6,25 +6,73 @@ class singleton {
 	variables.books         = [];
 	variables.authors       = [];
 	variables.nextBookId    = 1;
+	variables.nextAuthorId  = 1;
 	variables.authorLookups = 0;
 
 	function onDIComplete(){
-		addAuthor( "Ursula K. Le Guin" );
-		addAuthor( "Frank Herbert" );
+		seed( jsonDeserialize( fileRead( expandPath( "/app/models/data/shelf.json" ), "utf-8" ) ) );
+	}
+
+	/** Shelves each book a week after the one before, the last of them a week ago, adding authors as they come up. */
+	private void function seed( required array shelf ){
+		var total = arrayLen( arguments.shelf );
+		arguments.shelf.each( ( entry, index ) => {
+			var writers = variables.authors.filter( ( author ) => author.getName() == entry.author );
+			var writer  = arrayLen( writers ) ? writers[ 1 ] : addAuthor( entry.author );
+			var book    = variables.wirebox.getInstance( "Book" );
+			book.setName( entry.name );
+			book.setIsbn( entry.isbn );
+			book.setPages( entry.pages );
+			book.setStatus( entry.status );
+			book.setPaid( entry.paid );
+			book.setAuthorId( writer.getId() );
+			book.setReviews( entry.reviews.map( ( given ) => {
+				var review = variables.wirebox.getInstance( "Review" );
+				review.setRating( given.rating );
+				if( structKeyExists( given, "text" ) ){
+					review.setText( given.text );
+				}
+				return review;
+			} ) );
+			book.setPrivateNote( "On the shelf from the start" );
+			addBook( book );
+			book.setAddedAt( dateAdd( "ww", index - total - 1, now() ) );
+		} );
 	}
 
 	any function addAuthor( required string name ){
 		var author = variables.wirebox.getInstance( "Author" );
-		author.setId( arrayLen( variables.authors ) + 1 );
+		author.setId( variables.nextAuthorId++ );
 		author.setName( arguments.name );
 		arrayAppend( variables.authors, author );
 		return author;
 	}
 
+	any function author( required numeric id ){
+		var id    = arguments.id;
+		var found = variables.authors.filter( ( author ) => author.getId() == id );
+		if( !arrayLen( found ) ){
+			throw( type = "Bookshelf.NotFound", message = "Author #arguments.id# not found" );
+		}
+		return found[ 1 ];
+	}
+
+	void function removeAuthor( required numeric id ){
+		var doomed = author( arguments.id );
+		variables.authors = variables.authors.filter( ( author ) => author.getId() != doomed.getId() );
+	}
+
+	array function booksBy( required numeric authorId ){
+		var authorId = arguments.authorId;
+		return variables.books.filter( ( book ) => book.getAuthorId() == authorId );
+	}
+
 	any function addBook( required any book ){
 		arguments.book.setId( variables.nextBookId++ );
 		arguments.book.setAddedAt( now() );
-		arguments.book.setPrivateNote( "Added through the API" );
+		if( isNull( arguments.book.getPrivateNote() ) ){
+			arguments.book.setPrivateNote( "Added through the API" );
+		}
 		if( isNull( arguments.book.getStatus() ) ){
 			arguments.book.setStatus( "WANT" );
 		}

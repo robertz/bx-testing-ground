@@ -8,10 +8,9 @@ class extends="coldbox.system.EventHandler" {
 	 * POST /graphql
 	 */
 	function index( event, rc, prc ){
-		var result = variables.engine.execute(
-			query          = rc.query ?: "",
-			queryVariables = isStruct( rc.variables ?: "" ) ? rc.variables : {},
-			context        = { "roles" : listToArray( event.getHTTPHeader( "X-Roles", "" ) ) }
+		var result = variables.engine.handle(
+			body    = event.getHTTPContent(),
+			context = { "roles" : listToArray( event.getHTTPHeader( "X-Roles", "" ) ) }
 		);
 		return result.errors.len() ? result : { "data" : result.data };
 	}

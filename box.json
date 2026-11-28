@@ -12,7 +12,7 @@
     "ignore":[],
     "dependencies":{
         "coldbox":"^8.2.0",
-        "bx-graphql":"^0.2.0"
+        "bx-graphql":"^0.3.0"
     },
     "devDependencies":{
         "testbox":"*",

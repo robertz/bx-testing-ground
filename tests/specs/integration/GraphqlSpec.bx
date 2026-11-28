@@ -6,6 +6,12 @@ class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				setup();
 			} );
 
+			it( "starts with 25 books, each with its author", () => {
+				var seeded = graphql( "{ books( limit: 100 ) { id name author { name } link } }" ).data.books.filter( ( book ) => book.id <= 25 );
+				expect( seeded.len() ).toBe( 25 );
+				expect( seeded.filter( ( book ) => isNull( book.author ) || isNull( book.link ) ) ).toBeEmpty();
+			} );
+
 			it( "adds a book from an input bean and reads it back with its author", () => {
 				var added = graphql(
 					"mutation( $book: BookInput! ) { addBook( input: $book ) { id name isbn status author { name } link } }",
@@ -26,17 +32,18 @@ class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( found.data.search[ 1 ].__typename ).toBe( "Author" );
 			} );
 
-			it( "reports a service exception as a structured error", () => {
+			it( "reports a service exception as a structured error, message and all", () => {
 				var result = graphql( "{ book( id: 999 ) { name } }" );
 				expect( result.errors[ 1 ].extensions.type ).toBe( "Bookshelf.NotFound" );
+				expect( result.errors[ 1 ].message ).toBe( "Book 999 not found" );
 			} );
 
 			it( "guards admin fields by the X-Roles header", () => {
 				var refused = graphql( "{ stats { books } }" );
 				expect( refused.errors[ 1 ].extensions.type ).toBe( "BxGraphQL.NotAuthorized" );
 
-				var allowed = graphql( "{ stats { authors } }", {}, "admin" );
-				expect( allowed.data.stats.authors ).toBe( 2 );
+				var allowed = graphql( "{ stats { authors } authors { id } }", {}, "admin" );
+				expect( allowed.data.stats.authors ).toBe( allowed.data.authors.len() );
 			} );
 
 			it( "serves the generated schema", () => {
@@ -44,12 +51,155 @@ class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( event.getRenderedContent() ).toInclude( "type Book implements Named" );
 			} );
 		} );
+
+		describe( "Request bodies", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "runs the operation the body names", () => {
+				var document = "query One { book( id: 1 ) { name } } query Writers { authors { name } }";
+				var result   = graphql( query = document, operationName = "Writers" );
+				expect( result ).notToHaveKey( "errors" );
+				expect( result.data ).toHaveKey( "authors" );
+				expect( result.data ).notToHaveKey( "book" );
+			} );
+
+			it( "answers a body that isn't JSON with an error, not an exception", () => {
+				var result = send( "query { books { name } }" );
+				expect( result.errors[ 1 ].message ).toBe( "The request body isn't valid JSON." );
+			} );
+		} );
+
+		describe( "Limits", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "refuses a query nested deeper than six levels", () => {
+				var result = graphql( "{ authors { books { author { books { author { books { name } } } } } } }" );
+				expect( result.errors[ 1 ].message ).toInclude( "depth" );
+				expect( isNull( result.data ) ).toBeTrue();
+			} );
+
+			it( "allows a query six levels deep", () => {
+				var result = graphql( "{ authors { books { author { books { reviews { rating } } } } } }" );
+				expect( result ).notToHaveKey( "errors" );
+			} );
+
+			it( "refuses a query asking for more than a hundred fields", () => {
+				var fields = [];
+				for( var i = 1; i <= 60; i++ ){
+					fields.append( "b#i#: book( id: 1 ) { name }" );
+				}
+				var result = graphql( "{ #fields.toList( ' ' )# }" );
+				expect( result.errors[ 1 ].message ).toInclude( "complexity" );
+				expect( isNull( result.data ) ).toBeTrue();
+			} );
+
+			it( "refuses introspection but still answers __typename", () => {
+				var refused = graphql( "{ __schema { types { name } } }" );
+				expect( refused ).toHaveKey( "errors" );
+				expect( isNull( refused.data ) ).toBeTrue();
+
+				expect( graphql( "{ __typename }" ).data.__typename ).toBe( "Query" );
+			} );
+		} );
+
+		describe( "Error masking", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "hides the message of an exception the app didn't mean to throw", () => {
+				var result = graphql( "{ book( id: 1 ) { name hoursToRead( pagesPerHour: 0 ) } }" );
+				expect( result.errors[ 1 ].message ).toBe( "Internal server error" );
+				expect( result.data.book.name ).toBe( "The Left Hand of Darkness" );
+			} );
+		} );
+
+		describe( "Authors, from @graphqlCrud", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "lists the authors", () => {
+				var names = graphql( "{ authors { name } }" ).data.authors.map( ( author ) => author.name );
+				expect( names ).toInclude( "Ursula K. Le Guin" );
+				expect( names ).toInclude( "Frank Herbert" );
+			} );
+
+			it( "gets one author, with their books", () => {
+				var author = graphql( "{ author( id: 2 ) { name books { name } } }" ).data.author;
+				expect( author.name ).toBe( "Frank Herbert" );
+				expect( author.books.map( ( book ) => book.name ) ).toInclude( "Dune" );
+			} );
+
+			it( "saves a new author, then renames them", () => {
+				var created = graphql( "mutation { saveAuthor( input: { name: ""Ted Chiang"" } ) { id name } }" ).data.saveAuthor;
+				expect( created.name ).toBe( "Ted Chiang" );
+
+				var renamed = graphql(
+					"mutation( $author: AuthorInput! ) { saveAuthor( input: $author ) { id name } }",
+					{ "author" : { "id" : created.id, "name" : "Chiang Feng-nan" } }
+				).data.saveAuthor;
+				expect( renamed.id ).toBe( created.id );
+				expect( graphql( "{ author( id: #created.id# ) { name } }" ).data.author.name ).toBe( "Chiang Feng-nan" );
+			} );
+
+			it( "removes an author for an admin only, under the name @graphqlCrudNames gave", () => {
+				var created = graphql( "mutation { saveAuthor( input: { name: ""Nobody Yet"" } ) { id } }" ).data.saveAuthor;
+
+				var refused = graphql( "mutation { removeAuthor( id: #created.id# ) }" );
+				expect( refused.errors[ 1 ].extensions.type ).toBe( "BxGraphQL.NotAuthorized" );
+
+				var removed = graphql( "mutation { removeAuthor( id: #created.id# ) }", {}, "admin" );
+				expect( removed.data.removeAuthor ).toBeTrue();
+				expect( graphql( "{ author( id: #created.id# ) { name } }" ).errors[ 1 ].extensions.type ).toBe( "Bookshelf.NotFound" );
+			} );
+
+			it( "won't remove an author whose books are on the shelf", () => {
+				var result = graphql( "mutation { removeAuthor( id: 2 ) }", {}, "admin" );
+				expect( result.errors[ 1 ].extensions.type ).toBe( "Bookshelf.Invalid" );
+			} );
+		} );
+
+		describe( "Guards on properties and hand-written resolvers", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "shows what a book cost to an admin only", () => {
+				var refused = graphql( "{ book( id: 1 ) { name paid } }" );
+				expect( refused.errors[ 1 ].message ).toBe( "Not authorized: Book.paid" );
+				expect( refused.data.book.name ).toBe( "The Left Hand of Darkness" );
+
+				var allowed = graphql( "{ book( id: 1 ) { paid } }", {}, "admin" );
+				expect( allowed.data.book.paid ).toBeGT( 0 );
+			} );
+
+			it( "shows what an author's books cost to an admin only", () => {
+				var refused = graphql( "{ author( id: 2 ) { spent } }" );
+				expect( refused.errors[ 1 ].message ).toBe( "Not authorized: Author.spent" );
+
+				var allowed = graphql( "{ author( id: 2 ) { spent books { paid } } }", {}, "admin" ).data.author;
+				expect( allowed.spent ).toBe( allowed.books.reduce( ( total, book ) => total + book.paid, 0 ) );
+			} );
+		} );
 	}
 
-	private struct function graphql( required string query, struct queryVariables = {}, string roles = "" ){
+	private struct function graphql( required string query, struct queryVariables = {}, string roles = "", string operationName = "" ){
+		var requestBody = { "query" : arguments.query, "variables" : arguments.queryVariables };
+		if( len( arguments.operationName ) ){
+			requestBody[ "operationName" ] = arguments.operationName;
+		}
+		return send( jsonSerialize( requestBody ), arguments.roles );
+	}
+
+	private struct function send( required string requestBody, string roles = "" ){
 		var event = this.post(
 			route   = "/graphql",
-			params  = { "query" : arguments.query, "variables" : arguments.queryVariables },
+			body    = arguments.requestBody,
 			headers = { "X-Roles" : arguments.roles }
 		);
 		return jsonDeserialize( event.getRenderedContent() );

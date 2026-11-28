@@ -34,6 +34,10 @@ class accessors="true" {
 	@graphqlIgnore
 	property name="privateNote" type="string";
 
+	/** What it cost. Anyone adding a book can say; only an admin can read it back. */
+	@graphqlRequires( "admin" )
+	property name="paid" type="numeric";
+
 	/** Who wrote it. */
 	@graphqlField( "Author" )
 	function author( any env ){

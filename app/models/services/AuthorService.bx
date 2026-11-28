@@ -1,0 +1,34 @@
+/** What @graphqlCrud on Author calls: bx-graphql makes a field for each of get, list, save and delete. */
+class singleton accessors="true" {
+
+	property name="library" inject="Library";
+
+	any function get( required numeric id ){
+		return variables.library.author( arguments.id );
+	}
+
+	array function list(){
+		return variables.library.authors();
+	}
+
+	/** Adds the author, or renames the one whose id is given. */
+	any function save( required any author ){
+		if( isNull( arguments.author.getId() ) ){
+			return variables.library.addAuthor( arguments.author.getName() );
+		}
+		var known = variables.library.author( arguments.author.getId() );
+		known.setName( arguments.author.getName() );
+		return known;
+	}
+
+	@graphqlRequires( "admin" )
+	boolean function delete( required numeric id ){
+		var held = variables.library.booksBy( arguments.id );
+		if( arrayLen( held ) ){
+			throw( type = "Bookshelf.Invalid", message = "#variables.library.author( arguments.id ).getName()# still has #arrayLen( held )# #arrayLen( held ) == 1 ? "book" : "books"# on the shelf" );
+		}
+		variables.library.removeAuthor( arguments.id );
+		return true;
+	}
+
+}

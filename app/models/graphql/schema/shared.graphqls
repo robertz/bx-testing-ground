@@ -19,3 +19,10 @@ extend type Book {
 	"Where to find it on Open Library."
 	link: String
 }
+
+extend type Author {
+	"Their books on the shelf."
+	books: [Book!]!
+	"What their books cost, added up. Admins only."
+	spent: Float!
+}

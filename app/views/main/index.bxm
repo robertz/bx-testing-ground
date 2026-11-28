@@ -12,7 +12,7 @@
 			<a class="btn btn-outline-secondary btn-sm" href="graphql/schema" target="_blank">Generated schema</a>
 			<a class="btn btn-outline-secondary btn-sm" href="graphql/schema?full=true" target="_blank">Full schema</a>
 			<a class="btn btn-outline-secondary btn-sm" href="#event.buildLink( "tests" )#/runner.bxm" target="_blank">Run tests</a>
-			<a class="btn btn-outline-danger btn-sm" href="index.bxm?fwreinit=1" title="Reinitialises ColdBox and empties the shelf">Reset shelf</a>
+			<a class="btn btn-outline-danger btn-sm" href="index.bxm?fwreinit=1" title="Reinitialises ColdBox and puts the shelf back to its 25 books">Reset shelf</a>
 		</div>
 	</div>
 
@@ -24,10 +24,13 @@
 
 		<div class="col-lg-5">
 			<label class="form-label h6 text-uppercase text-muted" for="gql-query">Query</label>
-			<textarea id="gql-query" class="form-control font-monospace small" rows="16" spellcheck="false"></textarea>
+			<textarea id="gql-query" class="form-control font-monospace small" rows="14" spellcheck="false"></textarea>
 
 			<label class="form-label h6 text-uppercase text-muted mt-3" for="gql-variables">Variables (JSON)</label>
-			<textarea id="gql-variables" class="form-control font-monospace small" rows="6" spellcheck="false"></textarea>
+			<textarea id="gql-variables" class="form-control font-monospace small" rows="5" spellcheck="false"></textarea>
+
+			<label class="form-label h6 text-uppercase text-muted mt-3" for="gql-operation">Operation name</label>
+			<input id="gql-operation" type="text" class="form-control font-monospace small" spellcheck="false" autocomplete="off" placeholder="Only needed when the query holds several">
 
 			<div class="d-flex align-items-center gap-3 mt-3">
 				<button id="gql-run" type="button" class="btn btn-dark">
