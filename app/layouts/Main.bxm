@@ -7,7 +7,7 @@
 	<meta name="description" content="A GraphQL console for the bx-graphql bookshelf demo">
 	<base href="#event.getHTMLBaseURL()#" />
 	<link rel="stylesheet" href="includes/css/console.css">
-	<title>Bookshelf · bx-graphql console</title>
+	<title>#encodeForHTML( prc.pageTitle ?: "Bookshelf · bx-graphql console" )#</title>
 </head>
 <body>
 	#view()#

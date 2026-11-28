@@ -1,0 +1,18 @@
+class extends="coldbox.system.EventHandler" {
+
+	/**
+	 * GET /demos — the showcase is the home page
+	 */
+	function index( event, rc, prc ){
+		relocate( URI = "/" );
+	}
+
+	/**
+	 * GET /demos/graphql
+	 */
+	function graphql( event, rc, prc ){
+		prc.graphqlVersion = getModuleInfo( "bxgraphql" ).version;
+		event.setView( "demos/graphql" );
+	}
+
+}

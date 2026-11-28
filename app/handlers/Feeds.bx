@@ -1,0 +1,91 @@
+class extends="coldbox.system.EventHandler" {
+
+	variables.limits = { "timeoutSeconds" : 8, "budgetSeconds" : 20, "maxItems" : 10 };
+
+	/**
+	 * GET /demos/feeds
+	 */
+	function index( event, rc, prc ){
+		prc.pageTitle = "Feed finder · bx-feeds";
+		prc.version   = getModuleInfo( "bxFeeds" ).version;
+		event.setView( "feeds/index" );
+	}
+
+	/**
+	 * POST /demos/feeds/find — the feeds behind whatever address was pasted
+	 */
+	function find( event, rc, prc ){
+		var address = trim( payload( event ).address ?: "" );
+		if( !len( address ) ){
+			return refuse( event, "Enter a site or feed address." );
+		}
+		try {
+			return { "feeds" : findFeeds( address, variables.limits ) };
+		} catch ( any e ) {
+			if( left( e.type, 6 ) != "Feeds." ){
+				rethrow;
+			}
+			return refuse( event, e.message );
+		}
+	}
+
+	/**
+	 * POST /demos/feeds/read — one feed's latest items; pass back etag and lastModified to make the fetch conditional
+	 */
+	function read( event, rc, prc ){
+		var asked   = payload( event );
+		var address = trim( asked.address ?: "" );
+		if( !len( address ) ){
+			return refuse( event, "Enter a site or feed address." );
+		}
+		try {
+			var result = fetchFeed(
+				address,
+				duplicate( variables.limits ).append( { "etag" : asked.etag ?: "", "lastModified" : asked.lastModified ?: "" } )
+			);
+		} catch ( any e ) {
+			if( left( e.type, 6 ) != "Feeds." ){
+				rethrow;
+			}
+			return refuse( event, e.message );
+		}
+		var answer = {
+			"status"       : result.status,
+			"notModified"  : result.notModified,
+			"etag"         : result.etag,
+			"lastModified" : result.lastModified,
+			"finalUrl"     : result.finalUrl,
+			"feed"         : {}
+		};
+		if( !isNull( result.feed ) ){
+			answer.feed = {
+				"type"        : result.feed.type,
+				"title"       : result.feed.title,
+				"link"        : result.feed.link,
+				"description" : result.feed.description,
+				"pollMinutes" : result.feed.poll.minutes,
+				"items"       : result.feed.items.map( ( item ) => {
+					var dated = item.published ?: item.updated;
+					return {
+						"title"     : item.title,
+						"link"      : left( item.link, 4 ) == "http" ? item.link : "",
+						"published" : isNull( dated ) ? "" : dateTimeFormat( dated, "yyyy-MM-dd'T'HH:mm:ss'Z'" ),
+						"authors"   : item.authors,
+						"summary"   : left( trim( reReplace( item.summary, "<[^>]*>", " ", "all" ) ), 240 )
+					};
+				} )
+			};
+		}
+		return answer;
+	}
+
+	private struct function payload( required event ){
+		var raw = arguments.event.getHTTPContent();
+		return isJSON( raw ) && isStruct( jsonDeserialize( raw ) ) ? jsonDeserialize( raw ) : {};
+	}
+
+	private function refuse( required event, required string message ){
+		arguments.event.renderData( type = "json", statusCode = 400, data = { "error" : arguments.message } );
+	}
+
+}

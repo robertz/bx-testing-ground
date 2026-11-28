@@ -1,0 +1,43 @@
+<bx:output>
+<header class="bar">
+	<div class="bar-title">
+		<h1>Passkey desk</h1>
+		<span class="bar-meta">bx-passkeys #encodeForHTML( prc.version )# · kept in memory until the server restarts</span>
+	</div>
+	<nav class="bar-links" aria-label="Tools">
+		<a href="./">All demos</a>
+		<a href="https://github.com/robertz/bx-passkeys" target="_blank" rel="noopener">Readme</a>
+	</nav>
+</header>
+
+<main class="page" id="passkey-demo">
+	<p id="passkey-host" class="notice warn" hidden></p>
+
+	<div class="pair">
+		<section class="pane block">
+			<div class="pane-head"><span class="pane-title">1. Create a passkey</span></div>
+			<form class="ask padded" id="passkey-create">
+				<input id="passkey-name" type="text" class="field" maxlength="60" autocomplete="off" aria-label="Your name" placeholder="A name, like Ada">
+				<button type="submit" class="primary">Create a passkey</button>
+			</form>
+		</section>
+
+		<section class="pane block">
+			<div class="pane-head"><span class="pane-title">2. Sign in with it</span></div>
+			<div class="ask padded">
+				<span class="muted">No name needed. The passkey says who you are.</span>
+				<button type="button" class="primary push" id="passkey-signin">Sign in with a passkey</button>
+			</div>
+		</section>
+	</div>
+
+	<p id="passkey-status" class="notice" aria-live="polite" hidden></p>
+	<dl class="facts" id="passkey-result" hidden></dl>
+
+	<section class="pane block">
+		<div class="pane-head"><span class="pane-title">Passkeys on file</span></div>
+		<ul class="rows" id="passkey-list"><li class="muted">None yet.</li></ul>
+	</section>
+</main>
+<script type="module" src="includes/js/demo-passkeys.js"></script>
+</bx:output>

@@ -5,8 +5,12 @@ class extends="coldbox.system.EventHandler" {
 	 */
 	function index( event, rc, prc ){
 		prc.welcomeMessage = "Welcome to ColdBox!";
-		prc.graphqlVersion = getModuleInfo( "bxgraphql" ).version;
-		event.setView( "main/index" );
+		prc.pageTitle      = "Showcase · bx-testing-ground";
+		prc.projects       = jsonDeserialize( fileRead( expandPath( "/app/models/data/demos.json" ), "utf-8" ) ).map( ( project ) => {
+			project.version = getModuleInfo( project.module ).version;
+			return project;
+		} );
+		event.setView( "demos/index" );
 	}
 
 	/**

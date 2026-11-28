@@ -1,0 +1,102 @@
+class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
+
+	function run(){
+		describe( "Showcase, the home page", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "gives every project a summary, its installed version and a local demo", () => {
+				var projects = this.get( "/" ).getPrivateValue( "projects" );
+				expect( projects.map( ( project ) => project.name ) ).toBe( [ "bx-graphql", "bx-feeds", "bx-passkeys" ] );
+				projects.each( ( project ) => {
+					expect( len( project.summary ) ).toBeGT( 0 );
+					expect( project.version ).toMatch( "^\d+\.\d+\.\d+" );
+					expect( left( project.demo, 4 ) ).notToBe( "http", "#project.name# should demo inside this app" );
+				} );
+			} );
+
+			it( "links each card to its demo page", () => {
+				var page = decodeForHTML( this.get( "/" ).getRenderedContent() );
+				expect( page ).toInclude( "href=""demos/feeds""" );
+				expect( page ).toInclude( "href=""demos/passkeys""" );
+				expect( page ).toInclude( "href=""demos/graphql""" );
+			} );
+
+			it( "serves the console as a demo that leads back to it", () => {
+				var page = this.get( "/demos/graphql" ).getRenderedContent();
+				expect( page ).toInclude( "id=""graphql-console""" );
+				expect( page ).toInclude( "href=""./""" );
+			} );
+		} );
+
+		describe( "Feeds demo", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "renders its page", () => {
+				expect( this.get( "/demos/feeds" ).getRenderedContent() ).toInclude( "id=""feed-address""" );
+			} );
+
+			it( "asks for an address when none is given", () => {
+				var event = send( "/demos/feeds/find", { "address" : "  " } );
+				expect( event.getStatusCode() ).toBe( 400 );
+				expect( answer( event ).error ).toBe( "Enter a site or feed address." );
+			} );
+
+			it( "reports an address bx-feeds refuses to fetch instead of failing", () => {
+				var event = send( "/demos/feeds/find", { "address" : "http://localhost/feed.xml" } );
+				expect( event.getStatusCode() ).toBe( 400 );
+				expect( len( answer( event ).error ) ).toBeGT( 0 );
+			} );
+		} );
+
+		describe( "Passkeys demo", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "renders its page", () => {
+				expect( this.get( "/demos/passkeys" ).getRenderedContent() ).toInclude( "id=""passkey-name""" );
+			} );
+
+			it( "hands the browser registration options for the name given", () => {
+				var options = answer( send( "/demos/passkeys/register/options", { "name" : "Ada" } ) );
+				expect( options.rp.id ).toBe( "localhost" );
+				expect( options.user.name ).toBe( "Ada" );
+				expect( len( options.challenge ) ).toBeGT( 20 );
+			} );
+
+			it( "won't start a registration without a name", () => {
+				var event = send( "/demos/passkeys/register/options", { "name" : "" } );
+				expect( event.getStatusCode() ).toBe( 400 );
+				expect( answer( event ).error ).toBe( "Enter a name first." );
+			} );
+
+			it( "hands the browser sign-in options", () => {
+				expect( len( answer( send( "/demos/passkeys/signin/options", {} ) ).challenge ) ).toBeGT( 20 );
+			} );
+
+			it( "refuses an answer that isn't a passkey, with a message to show", () => {
+				send( "/demos/passkeys/signin/options", {} );
+				var event = send( "/demos/passkeys/signin", { "id" : "nope", "clientDataJSON" : "e30", "authenticatorData" : "AA", "signature" : "AA" } );
+				expect( event.getStatusCode() ).toBe( 401 );
+				expect( len( answer( event ).error ) ).toBeGT( 0 );
+			} );
+
+			it( "lists the passkeys registered so far", () => {
+				expect( answer( this.get( "/demos/passkeys/list" ) ).passkeys ).toBeArray();
+			} );
+		} );
+	}
+
+	private function send( required string route, required struct payload ){
+		return this.post( route = arguments.route, body = jsonSerialize( arguments.payload ) );
+	}
+
+	private struct function answer( required event ){
+		return jsonDeserialize( arguments.event.getRenderedContent() );
+	}
+
+}

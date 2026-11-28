@@ -1,0 +1,29 @@
+<bx:output>
+<header class="bar">
+	<div class="bar-title">
+		<h1>Showcase</h1>
+		<span class="bar-meta">Projects you can try right here, running inside this app</span>
+	</div>
+</header>
+
+<main class="page">
+	<div class="cards">
+		<bx:loop array="#prc.projects#" item="project">
+			<article class="card">
+				<h2>#encodeForHTML( project.name )# <span class="pill">#encodeForHTML( project.version )#</span></h2>
+				<p>#encodeForHTML( project.summary )#</p>
+				<ul>
+					<bx:loop array="#project.try#" item="step">
+						<li>#encodeForHTML( step )#</li>
+					</bx:loop>
+				</ul>
+				<div class="card-links">
+					<a class="button" href="#encodeForHTMLAttribute( project.demo )#">#encodeForHTML( project.demoLabel )#</a>
+					<a href="#encodeForHTMLAttribute( project.github )#" target="_blank" rel="noopener">GitHub</a>
+					<a href="#encodeForHTMLAttribute( project.forgebox )#" target="_blank" rel="noopener">ForgeBox</a>
+				</div>
+			</article>
+		</bx:loop>
+	</div>
+</main>
+</bx:output>

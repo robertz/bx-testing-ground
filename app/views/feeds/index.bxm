@@ -1,0 +1,44 @@
+<bx:output>
+<header class="bar">
+	<div class="bar-title">
+		<h1>Feed finder</h1>
+		<span class="bar-meta">bx-feeds #encodeForHTML( prc.version )# · <code>findFeeds()</code> and <code>fetchFeed()</code></span>
+	</div>
+	<nav class="bar-links" aria-label="Tools">
+		<a href="./">All demos</a>
+		<a href="https://github.com/robertz/bx-feeds" target="_blank" rel="noopener">Readme</a>
+	</nav>
+</header>
+
+<main class="page" id="feed-demo">
+	<form class="ask" id="feed-form">
+		<input id="feed-address" type="text" class="field" spellcheck="false" autocomplete="off" aria-label="A site or feed address" placeholder="A site or feed address, like boxlang.io">
+		<button type="submit" class="primary" id="feed-find">Find feeds</button>
+	</form>
+	<p class="chips" id="feed-examples">
+		<span class="muted">Try</span>
+		<button type="button" class="quiet">xkcd.com</button>
+		<button type="button" class="quiet">github.com/ortus-boxlang/BoxLang</button>
+		<button type="button" class="quiet">mastodon.social/@Gargron</button>
+		<button type="button" class="quiet">www.reddit.com/r/programming</button>
+	</p>
+	<p id="feed-status" class="notice" aria-live="polite" hidden></p>
+
+	<section class="pane block" id="feed-found" hidden>
+		<div class="pane-head"><span class="pane-title">Feeds found</span></div>
+		<ul class="rows" id="feed-list"></ul>
+	</section>
+
+	<section class="pane block" id="feed-read" hidden>
+		<div class="pane-head">
+			<span class="pane-title" id="feed-title"></span>
+			<span class="pill" id="feed-type"></span>
+			<span class="pill" id="feed-fetch"></span>
+			<button type="button" class="quiet push" id="feed-again" title="Sends the ETag and Last-Modified from the last fetch">Fetch again</button>
+		</div>
+		<p class="hint" id="feed-about"></p>
+		<ul class="rows" id="feed-items"></ul>
+	</section>
+</main>
+<script src="includes/js/demo-feeds.js"></script>
+</bx:output>

@@ -1,0 +1,57 @@
+/** The passkey demo's people and their passkeys, in memory. */
+class singleton {
+
+	variables.people = structNew( "ordered" );
+
+	function onDIComplete(){
+		variables.store = new bxModules.bxPasskeys.models.MemoryCredentialStore();
+		variables.party = passkeyRelyingParty( { "rpName" : "bx-testing-ground" }, variables.store );
+	}
+
+	function relyingParty(){
+		return variables.party;
+	}
+
+	/** The person of that name, added if they're new. Names match whatever their case. */
+	struct function personNamed( required string name ){
+		var key = lCase( arguments.name );
+		lock name="passkeyDeskPeople" type="exclusive" timeout=5 {
+			if( !variables.people.keyExists( key ) ){
+				variables.people[ key ] = { "id" : createUUID(), "name" : arguments.name };
+			}
+			return variables.people[ key ];
+		}
+	}
+
+	string function nameOf( required string personId ){
+		var wanted  = arguments.personId;
+		var matches = variables.people.valueArray().filter( ( person ) => person.id == wanted );
+		return arrayLen( matches ) ? matches[ 1 ].name : "";
+	}
+
+	array function passkeys(){
+		var listed = [];
+		variables.people.valueArray().each( ( person ) => {
+			variables.store.listForUser( person.id ).each( ( credential ) => {
+				listed.append( {
+					"credentialId" : credential.credentialId,
+					"person"       : person.name,
+					"name"         : credential.name,
+					"signCount"    : credential.signCount,
+					"createdAt"    : stamp( credential.createdAt ),
+					"lastUsedAt"   : stamp( credential.lastUsedAt )
+				} );
+			} );
+		} );
+		return listed;
+	}
+
+	boolean function remove( required string credentialId ){
+		return variables.store.remove( arguments.credentialId );
+	}
+
+	private string function stamp( when ){
+		return isNull( arguments.when ) || !isDate( arguments.when ) ? "" : dateTimeFormat( arguments.when, "yyyy-MM-dd HH:mm:ss" );
+	}
+
+}

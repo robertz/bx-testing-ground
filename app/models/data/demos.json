@@ -1,0 +1,44 @@
+[
+	{
+		"name": "bx-graphql",
+		"module": "bxgraphql",
+		"summary": "A schema-agnostic GraphQL server for BoxLang, wrapping graphql-java. You bring the schema and it wires resolvers by convention.",
+		"demo": "demos/graphql",
+		"demoLabel": "Open the console",
+		"try": [
+			"Run queries against a seeded shelf of 25 books",
+			"Send the admin header and watch guarded fields open up",
+			"Trip the depth, complexity and introspection limits"
+		],
+		"github": "https://github.com/robertz/bx-graphql",
+		"forgebox": "https://forgebox.io/view/bx-graphql"
+	},
+	{
+		"name": "bx-feeds",
+		"module": "bxFeeds",
+		"summary": "RSS, Atom and JSON Feed for BoxLang, built for feed readers: find a site's feeds, fetch them politely, and parse any format into one struct.",
+		"demo": "demos/feeds",
+		"demoLabel": "Open the feed finder",
+		"try": [
+			"Paste any site and see the feeds behind it",
+			"Read a feed's latest items, whatever its format",
+			"Fetch it again and get a 304 from the conditional GET"
+		],
+		"github": "https://github.com/robertz/bx-feeds",
+		"forgebox": "https://forgebox.io/view/bx-feeds"
+	},
+	{
+		"name": "bx-passkeys",
+		"module": "bxPasskeys",
+		"summary": "WebAuthn passkeys for BoxLang: register a passkey and sign in with it, no password. Every browser answer is verified by webauthn4j.",
+		"demo": "demos/passkeys",
+		"demoLabel": "Open the passkey desk",
+		"try": [
+			"Create a passkey with Touch ID, a phone or a security key",
+			"Sign in without typing a name",
+			"See whether the passkey is synced, and its sign counter"
+		],
+		"github": "https://github.com/robertz/bx-passkeys",
+		"forgebox": "https://forgebox.io/view/bx-passkeys"
+	}
+]

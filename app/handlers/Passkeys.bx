@@ -1,0 +1,99 @@
+class extends="coldbox.system.EventHandler" {
+
+	property name="desk" inject="PasskeyDesk";
+
+	/**
+	 * GET /demos/passkeys
+	 */
+	function index( event, rc, prc ){
+		prc.pageTitle = "Passkey desk · bx-passkeys";
+		prc.version   = getModuleInfo( "bxPasskeys" ).version;
+		event.setView( "passkeys/index" );
+	}
+
+	/**
+	 * POST /demos/passkeys/register/options
+	 */
+	function registerOptions( event, rc, prc ){
+		var name = left( trim( payload( event ).name ?: "" ), 60 );
+		if( !len( name ) ){
+			return refuse( event, 400, "Enter a name first." );
+		}
+		var person            = variables.desk.personNamed( name );
+		session.passkeyPerson = person.id;
+		return variables.desk.relyingParty().registrationOptions(
+			{ "id" : person.id, "name" : person.name, "displayName" : person.name },
+			session
+		);
+	}
+
+	/**
+	 * POST /demos/passkeys/register — body is what createPasskey() returned
+	 */
+	function register( event, rc, prc ){
+		if( !session.keyExists( "passkeyPerson" ) ){
+			return refuse( event, 400, "That answer is for another try. Try again." );
+		}
+		try {
+			var credential = variables.desk.relyingParty().register( { "id" : session.passkeyPerson }, session, payload( event ) );
+		} catch ( "Passkeys.Invalid" e ) {
+			return refuse( event, 400, e.message );
+		}
+		return {
+			"person"         : variables.desk.nameOf( session.passkeyPerson ),
+			"name"           : credential.name,
+			"backupEligible" : credential.backupEligible,
+			"backedUp"       : credential.backedUp
+		};
+	}
+
+	/**
+	 * POST /demos/passkeys/signin/options
+	 */
+	function signInOptions( event, rc, prc ){
+		return variables.desk.relyingParty().signInOptions( session );
+	}
+
+	/**
+	 * POST /demos/passkeys/signin — body is what signWithPasskey() returned
+	 */
+	function signIn( event, rc, prc ){
+		try {
+			var result = variables.desk.relyingParty().verify( session, payload( event ) );
+		} catch ( "Passkeys.Invalid" e ) {
+			return refuse( event, 401, e.message );
+		}
+		return {
+			"person"         : variables.desk.nameOf( result.userId ),
+			"name"           : result.credential.name,
+			"userVerified"   : result.userVerified,
+			"backupEligible" : result.backupEligible,
+			"backedUp"       : result.backedUp,
+			"signCount"      : result.signCount
+		};
+	}
+
+	/**
+	 * GET /demos/passkeys/list
+	 */
+	function list( event, rc, prc ){
+		return { "passkeys" : variables.desk.passkeys() };
+	}
+
+	/**
+	 * POST /demos/passkeys/remove
+	 */
+	function remove( event, rc, prc ){
+		return { "removed" : variables.desk.remove( payload( event ).credentialId ?: "" ) };
+	}
+
+	private struct function payload( required event ){
+		var raw = arguments.event.getHTTPContent();
+		return isJSON( raw ) && isStruct( jsonDeserialize( raw ) ) ? jsonDeserialize( raw ) : {};
+	}
+
+	private function refuse( required event, required numeric status, required string message ){
+		arguments.event.renderData( type = "json", statusCode = arguments.status, data = { "error" : arguments.message } );
+	}
+
+}

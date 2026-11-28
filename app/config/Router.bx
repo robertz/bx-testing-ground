@@ -27,6 +27,19 @@ class {
 		get( "/graphql/schema", "graphql.schema" );
 		post( "/graphql", "graphql.index" );
 
+		post( "/demos/feeds/find", "feeds.find" );
+		post( "/demos/feeds/read", "feeds.read" );
+		get( "/demos/feeds", "feeds.index" );
+		get( "/demos/passkeys/list", "passkeys.list" );
+		post( "/demos/passkeys/register/options", "passkeys.registerOptions" );
+		post( "/demos/passkeys/register", "passkeys.register" );
+		post( "/demos/passkeys/signin/options", "passkeys.signInOptions" );
+		post( "/demos/passkeys/signin", "passkeys.signIn" );
+		post( "/demos/passkeys/remove", "passkeys.remove" );
+		get( "/demos/passkeys", "passkeys.index" );
+		get( "/demos/graphql", "demos.graphql" );
+		get( "/demos", "demos.index" );
+
 		// @app_routes@
 
 		// Conventions-Based Routing
