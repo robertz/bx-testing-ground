@@ -22,10 +22,14 @@ The template defines a MySQL datasource that the demo doesn't use; the warning a
 
 ## The console
 
-The home page (`/`) has a query editor, a variables editor, a response pane and a list of example queries, one for each feature of the demo. The shelf starts with 25 books by 20 authors, so every example works straight away.
+The home page (`/`) has a list of example queries grouped by subject, a query editor and a response pane. The shelf starts with 25 books by 20 authors, so every example works straight away.
+
+- **Examples**: clicking a query runs it. A mutation is only loaded, and waits for **Run** (or Ctrl/Cmd + Enter). The line above the editor says what the example shows.
+- **Variables**: a tab under the editor, with a dot when it holds something.
+- **Copy as curl**: the request as it stands, as a command.
 
 - **`X-Roles: admin` switch**: sends the header that the demo treats as the signed-in user's roles. The admin examples turn it on.
-- **Operation name**: which operation to run when the query holds several. The **Pick an operation** example fills it in.
+- **Operation name**: the other tab; which operation to run when the query holds several. The **Pick an operation** example fills it in.
 - **Generated schema / Full schema**: the SDL made from the classes, and the whole schema including the hand-written parts.
 - **Reset shelf**: reinitialises ColdBox, which puts the shelf back to its 25 books.
 
@@ -91,6 +95,7 @@ app/
       schema/shared.graphqls  the parts written by hand
       resolvers/              BookResolver, AuthorResolver
   views/main/index.bxm        the console
+public/includes/css/console.css
 public/includes/js/graphql-console.js
 tests/specs/integration/GraphqlSpec.bx
 ```

@@ -5,6 +5,7 @@ class extends="coldbox.system.EventHandler" {
 	 */
 	function index( event, rc, prc ){
 		prc.welcomeMessage = "Welcome to ColdBox!";
+		prc.graphqlVersion = getModuleInfo( "bxgraphql" ).version;
 		event.setView( "main/index" );
 	}
 
