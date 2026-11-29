@@ -38,7 +38,7 @@ The console (`/demos/graphql`) has a list of example queries grouped by subject,
 The home page (`/`) lists the projects that can be tried inside this app, each with a link to its demo. Every demo links back to it as **All demos**.
 
 - **bx-graphql** (`/demos/graphql`): the console above.
-- **bx-feeds** (`/demos/feeds`): paste a site or a feed address and `findFeeds()` returns the feeds behind it. **Read** shows a feed's latest items through `fetchFeed()`, and **Fetch again** sends the last fetch's ETag and Last-Modified, so a feed that hasn't changed answers 304.
+- **bx-feeds** (`/demos/feeds`): paste a site or a feed address and `findFeeds()` returns the feeds behind it. **Read** shows a feed's latest items through `fetchFeed()`, each with its picture, tags, attached files, length, comments link and full text where the feed has them. The full text is someone else's HTML, so `FeedDigest` runs it through bx-esapi's `sanitizeHTML()` first. And **Fetch again** sends the last fetch's ETag and Last-Modified, so a feed that hasn't changed answers 304.
 - **bx-passkeys** (`/demos/passkeys`): create a passkey under a name, then sign in with it without typing the name. Passkeys are held in the module's in-memory store and go when the server restarts. Open the page on `localhost`, not `127.0.0.1`: passkeys are bound to the host name.
 
 bx-feeds and bx-passkeys are installed into the server's BoxLang home by the `onServerInitialInstall` script in `server.json`, the first time the server starts.

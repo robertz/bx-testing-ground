@@ -21,6 +21,7 @@
 		<button type="button" class="quiet">github.com/ortus-boxlang/BoxLang</button>
 		<button type="button" class="quiet">mastodon.social/@Gargron</button>
 		<button type="button" class="quiet">www.reddit.com/r/programming</button>
+		<button type="button" class="quiet">feeds.npr.org/510289/podcast.xml</button>
 	</p>
 	<p id="feed-status" class="notice" aria-live="polite" hidden></p>
 

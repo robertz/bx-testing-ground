@@ -52,6 +52,39 @@ class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 			} );
 		} );
 
+		describe( "Feed digest", () => {
+			beforeEach( ( currentSpec ) => {
+				setup();
+			} );
+
+			it( "keeps an item's picture, tags, files, length and comments link", () => {
+				var item = digested().items[ 1 ];
+				expect( item.image ).toBe( "https://example.com/art/one.jpg" );
+				expect( item.categories ).toBe( [ "News", "BoxLang" ] );
+				expect( item.enclosures ).toBe( [ { "url" : "https://example.com/one.mp3", "type" : "audio/mpeg", "length" : 34216300 } ] );
+				expect( item.durationSeconds ).toBe( 2710 );
+				expect( item.commentsUrl ).toBe( "https://example.com/one##comments" );
+			} );
+
+			it( "passes on the full body with anything that could run taken out", () => {
+				var body = digested().items[ 1 ].contentHtml;
+				expect( body ).toInclude( "<em>full</em>" );
+				expect( body ).notToInclude( "script" );
+				expect( body ).notToInclude( "onclick" );
+				expect( body ).notToInclude( "javascript:" );
+			} );
+
+			it( "describes the feed in plain text", () => {
+				expect( digested().description ).toBe( "An example" );
+			} );
+
+			it( "leaves the body out when it says no more than the summary", () => {
+				var item = digested().items[ 2 ];
+				expect( item.summary ).toBe( "Just a short note." );
+				expect( item.contentHtml ).toBe( "" );
+			} );
+		} );
+
 		describe( "Passkeys demo", () => {
 			beforeEach( ( currentSpec ) => {
 				setup();
@@ -89,6 +122,22 @@ class extends="coldbox.system.testing.BaseTestCase" appMapping="/app" {
 				expect( answer( this.get( "/demos/passkeys/list" ) ).passkeys ).toBeArray();
 			} );
 		} );
+	}
+
+	private struct function digested(){
+		var document = '<?xml version="1.0"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<channel><title>Example</title><link>https://example.com/</link><description>An &lt;em&gt;example&lt;/em&gt;</description>
+<item><title>One</title><link>https://example.com/one</link><guid>one</guid>
+<description>A short hello.</description>
+<content:encoded><![CDATA[<p onclick="steal()">The <em>full</em> hello.</p><script>steal()</script><a href="javascript:steal()">more</a>]]></content:encoded>
+<category>News</category><category>BoxLang</category>
+<enclosure url="https://example.com/one.mp3" type="audio/mpeg" length="34216300"/>
+<itunes:image href="https://example.com/art/one.jpg"/><itunes:duration>45:10</itunes:duration>
+<comments>https://example.com/one##comments</comments></item>
+<item><title>Two</title><link>https://example.com/two</link><guid>two</guid><description>Just a short note.</description></item>
+</channel></rss>';
+		return getInstance( "FeedDigest" ).of( parseFeed( document, { "baseUrl" : "https://example.com/feed.xml" } ) );
 	}
 
 	private function send( required string route, required struct payload ){

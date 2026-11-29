@@ -1,0 +1,45 @@
+/** What the feed finder shows of a feed bx-feeds has parsed. */
+class singleton {
+
+	struct function of( required struct feed ){
+		return {
+			"type"        : arguments.feed.type,
+			"title"       : arguments.feed.title,
+			"link"        : arguments.feed.link,
+			"description" : plain( arguments.feed.description ),
+			"pollMinutes" : arguments.feed.poll.minutes,
+			"items"       : arguments.feed.items.map( ( item ) => digestItem( item ) )
+		};
+	}
+
+	private struct function digestItem( required struct item ){
+		var entry   = arguments.item;
+		var dated   = entry.published ?: entry.updated;
+		var summary = plain( entry.summary );
+		return {
+			"title"           : entry.title,
+			"link"            : web( entry.link ),
+			"published"       : isNull( dated ) ? "" : dateTimeFormat( dated, "yyyy-MM-dd'T'HH:mm:ss'Z'" ),
+			"authors"         : entry.authors,
+			"summary"         : left( summary, 240 ),
+			"image"           : web( entry.image ),
+			"categories"      : entry.categories,
+			"enclosures"      : entry.enclosures
+				.filter( ( file ) => len( web( file.url ) ) )
+				.map( ( file ) => ( { "url" : file.url, "type" : file.type, "length" : file.length } ) ),
+			"durationSeconds" : entry.durationSeconds,
+			"commentsUrl"     : web( entry.commentsUrl ),
+			// A feed's HTML is someone else's: it's sanitized here, before it can reach a page
+			"contentHtml"     : plain( entry.contentHtml ) == summary ? "" : sanitizeHTML( left( entry.contentHtml, 20000 ) )
+		};
+	}
+
+	private string function plain( required string html ){
+		return trim( reReplace( reReplace( arguments.html, "<[^>]*>", " ", "all" ), "\s+", " ", "all" ) );
+	}
+
+	private string function web( required string address ){
+		return reFindNoCase( "^https?://", arguments.address ) ? arguments.address : "";
+	}
+
+}

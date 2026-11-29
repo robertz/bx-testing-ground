@@ -1,5 +1,7 @@
 class extends="coldbox.system.EventHandler" {
 
+	property name="digest" inject="FeedDigest";
+
 	variables.limits = { "timeoutSeconds" : 8, "budgetSeconds" : 20, "maxItems" : 10 };
 
 	/**
@@ -58,23 +60,7 @@ class extends="coldbox.system.EventHandler" {
 			"feed"         : {}
 		};
 		if( !isNull( result.feed ) ){
-			answer.feed = {
-				"type"        : result.feed.type,
-				"title"       : result.feed.title,
-				"link"        : result.feed.link,
-				"description" : result.feed.description,
-				"pollMinutes" : result.feed.poll.minutes,
-				"items"       : result.feed.items.map( ( item ) => {
-					var dated = item.published ?: item.updated;
-					return {
-						"title"     : item.title,
-						"link"      : left( item.link, 4 ) == "http" ? item.link : "",
-						"published" : isNull( dated ) ? "" : dateTimeFormat( dated, "yyyy-MM-dd'T'HH:mm:ss'Z'" ),
-						"authors"   : item.authors,
-						"summary"   : left( trim( reReplace( item.summary, "<[^>]*>", " ", "all" ) ), 240 )
-					};
-				} )
-			};
+			answer.feed = variables.digest.of( result.feed );
 		}
 		return answer;
 	}
